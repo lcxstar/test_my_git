@@ -18,13 +18,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Test game logic
         run: |
           mkdir -p /tmp/snake-test
           javac -d /tmp/snake-test app/src/main/java/com/lcxstar/snake/SnakeGame.java tests/SnakeGameTest.java
           java -cp /tmp/snake-test com.lcxstar.snake.SnakeGameTest
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify and package
