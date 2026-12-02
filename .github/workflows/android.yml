@@ -1,0 +1,42 @@
+name: Build Snake APK
+on:
+  push:
+    branches: [snake-android-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Test game logic
+        run: |
+          mkdir -p /tmp/snake-test
+          javac -d /tmp/snake-test app/src/main/java/com/lcxstar/snake/SnakeGame.java tests/SnakeGameTest.java
+          java -cp /tmp/snake-test com.lcxstar.snake.SnakeGameTest
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify and package
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Snake-v1.0.0.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/Snake-v1.0.0.apk
+          cd dist
+          sha256sum Snake-v1.0.0.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Snake-Android-v1
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
